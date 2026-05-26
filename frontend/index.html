@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建筑施工进度4D模拟平台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/features.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>🏗️ 建筑施工进度4D模拟平台</h1>
+            <div class="header-actions">
+                <select id="projectSelect"></select>
+                <button id="createProjectBtn">新建项目</button>
+                <button id="initSampleBtn">初始化示例数据</button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <nav class="sidebar">
+                <div class="sidebar-tabs">
+                    <button class="tab-btn active" data-tab="viewer">3D视图</button>
+                    <button class="tab-btn" data-tab="schedule">进度计划</button>
+                    <button class="tab-btn" data-tab="analysis">进度分析</button>
+                    <button class="tab-btn" data-tab="mapping">数据映射</button>
+                </div>
+
+                <div class="sidebar-content">
+                    <div id="viewer-tab" class="tab-content active">
+                        <div class="panel">
+                            <h3>视图控制</h3>
+                            <div class="view-controls">
+                                <button data-view="perspective">透视视图</button>
+                                <button data-view="top">俯视图</button>
+                                <button data-view="front">正视图</button>
+                                <button data-view="left">侧视图</button>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>显示选项</h3>
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="showGrid" checked> 显示网格
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="showAxes"> 显示坐标轴
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="colorByStatus" checked> 按进度着色
+                            </label>
+                        </div>
+
+                        <div class="panel">
+                            <h3>构件筛选</h3>
+                            <select id="filterLevel">
+                                <option value="">所有楼层</option>
+                            </select>
+                            <select id="filterCategory">
+                                <option value="">所有类型</option>
+                            </select>
+                        </div>
+
+                        <div class="panel">
+                            <h3>图例</h3>
+                            <div class="legend">
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background: #4CAF50;"></span>
+                                    <span>已完成</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background: #FFC107;"></span>
+                                    <span>施工中</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background: #9E9E9E;"></span>
+                                    <span>未施工</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background: #2196F3;"></span>
+                                    <span>选中</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="elementInfo" class="panel hidden">
+                            <h3>构件信息</h3>
+                            <div id="elementInfoContent"></div>
+                        </div>
+                    </div>
+
+                    <div id="schedule-tab" class="tab-content">
+                        <div class="panel">
+                            <h3>文件导入</h3>
+                            <div class="upload-group">
+                                <label>BIM模型 (IFC):</label>
+                                <input type="file" id="ifcFile" accept=".ifc">
+                                <button id="uploadIfcBtn">上传IFC</button>
+                            </div>
+                            <div class="upload-group">
+                                <label>进度计划 (Excel):</label>
+                                <input type="file" id="scheduleFile" accept=".xlsx,.xls,.csv">
+                                <button id="uploadScheduleBtn">上传进度</button>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>施工活动列表</h3>
+                            <div id="activityList" class="activity-list"></div>
+                        </div>
+                    </div>
+
+                    <div id="analysis-tab" class="tab-content">
+                        <div class="panel">
+                            <h3>项目概览</h3>
+                            <div id="projectSummary" class="summary-grid"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>图表类型</h3>
+                            <div class="chart-type-selector">
+                                <button class="chart-btn active" data-chart="progress">总体进度</button>
+                                <button class="chart-btn" data-chart="phase">按阶段</button>
+                                <button class="chart-btn" data-chart="level">按楼层</button>
+                                <button class="chart-btn" data-chart="category">按构件</button>
+                                <button class="chart-btn" data-chart="timeline">时间线</button>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <h3 id="chartTitle">总体进度</h3>
+                            <div class="chart-container">
+                                <canvas id="analysisChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>挣值分析</h3>
+                            <div id="evaData" class="eva-grid"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>导出报告</h3>
+                            <div class="export-buttons">
+                                <button data-report="summary">摘要报告</button>
+                                <button data-report="detailed">详细报告</button>
+                                <button data-report="export">完整导出</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="mapping-tab" class="tab-content">
+                        <div class="panel">
+                            <h3>自动映射</h3>
+                            <button id="autoMapBtn">执行自动映射</button>
+                            <div id="mappingResult" class="mapping-result"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>映射列表</h3>
+                            <div id="mappingList" class="mapping-list"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>手动映射</h3>
+                            <div class="manual-mapping">
+                                <label>构件:</label>
+                                <select id="mappingElement"></select>
+                                <label>活动:</label>
+                                <select id="mappingActivity"></select>
+                                <button id="manualMapBtn">创建映射</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="viewer-container">
+                <div id="viewer"></div>
+
+                <div class="timeline-container">
+                    <div class="timeline-header">
+                        <div class="timeline-controls">
+                            <button id="playBtn">▶ 播放</button>
+                            <button id="pauseBtn">⏸ 暂停</button>
+                            <button id="resetBtn">⟲ 重置</button>
+                            <span class="speed-control">
+                                <label>速度:</label>
+                                <select id="speedSelect">
+                                    <option value="0.5">0.5x</option>
+                                    <option value="1" selected>1x</option>
+                                    <option value="2">2x</option>
+                                    <option value="5">5x</option>
+                                    <option value="10">10x</option>
+                                </select>
+                            </span>
+                        </div>
+                        <div class="timeline-date">
+                            <span id="currentDate">2026-03-01</span>
+                            <span class="progress-label">
+                                进度: <span id="timelineProgress">0%</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="timeline-slider">
+                        <input type="range" id="timelineSlider" min="0" max="100" value="0" step="0.1">
+                    </div>
+                    <div class="timeline-labels">
+                        <span id="startDateLabel">2026-03-01</span>
+                        <span id="endDateLabel">2026-12-31</span>
+                    </div>
+                    <div class="timeline-activities" id="timelineActivities"></div>
+                </div>
+
+                <div class="viewer-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">总构件:</span>
+                        <span class="stat-value" id="statTotal">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">已完成:</span>
+                        <span class="stat-value completed" id="statCompleted">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">施工中:</span>
+                        <span class="stat-value in-progress" id="statInProgress">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">未施工:</span>
+                        <span class="stat-value not-started" id="statNotStarted">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">FPS:</span>
+                        <span class="stat-value" id="statFps">--</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">质量:</span>
+                        <span class="stat-value" id="statQuality">--</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">实例化:</span>
+                        <span class="stat-value" id="statInstanced">0</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">新建项目</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/viewer.js"></script>
+    <script src="js/viewer_perf.js"></script>
+    <script src="js/timeline.js"></script>
+    <script src="js/timeline_enhanced.js"></script>
+    <script src="js/analysis.js"></script>
+    <script src="js/collaboration.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

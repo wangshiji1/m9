@@ -1,0 +1,8 @@
+Flask==3.0.0
+Flask-CORS==4.0.0
+SQLAlchemy==2.0.25
+pandas==2.1.4
+openpyxl==3.1.2
+python-dateutil==2.8.2
+numpy==1.26.3
+# ifcopenshell>=0.7.10 (可选，用于真实IFC文件解析)
